@@ -1,0 +1,322 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Event Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+        background: #f9fafc;
+        color: #1e1e1e;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ---------------- NAVBAR ---------------- */
+    nav {
+        background: #fff;
+        padding: 18px 50px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        border-bottom: 1px solid #e5e7eb;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    nav .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    nav .logo img {
+        width: 45px;
+        height: 45px;
+        border-radius: 8px;
+    }
+
+    nav .logo span {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #008080;
+    }
+
+    nav a {
+        margin-left: 25px;
+        text-decoration: none;
+        color: #333;
+        font-weight: 500;
+        transition: color 0.3s;
+    }
+
+    nav a:hover {
+        color: #008080;
+    }
+
+    .btn {
+        background: #00bfa6;
+        color: #fff !important;
+        padding: 10px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn:hover {
+        background: #008080;
+        transform: translateY(-2px);
+    }
+
+    /* ---------------- HERO ---------------- */
+    header {
+        text-align: center;
+        padding: 80px 20px 60px;
+        background: linear-gradient(135deg, #e0f7fa, #f9fafc);
+    }
+
+    header h1 {
+        font-size: 2.8rem;
+        margin-bottom: 15px;
+        color: #111;
+        font-weight: 700;
+    }
+
+    header p {
+        font-size: 1.1rem;
+        color: #555;
+        max-width: 650px;
+        margin: 0 auto 30px;
+    }
+
+    .buttons {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    /* ---------------- STATS ---------------- */
+    .stats {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin: 60px 0;
+        flex-wrap: wrap;
+    }
+
+    .card {
+        background: #fff;
+        padding: 25px;
+        border-radius: 16px;
+        text-align: center;
+        width: 200px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        border: 1px solid #eef2f7;
+    }
+
+    .card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .card h3 {
+        font-size: 2rem;
+        color: #008080;
+        margin-bottom: 8px;
+    }
+
+    .card p {
+        font-weight: 500;
+        font-size: 0.95rem;
+        color: #555;
+    }
+
+    /* ---------------- SECTIONS ---------------- */
+    section {
+        padding: 40px 20px;
+        text-align: center;
+        background: #fff;
+        margin: 20px 50px;
+        border-radius: 16px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    section h2 {
+        color: #008080;
+        font-size: 1.8rem;
+        margin-bottom: 25px;
+    }
+
+    .grid {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 25px;
+    }
+
+    .box {
+        background: #f1fdfb;
+        padding: 20px;
+        border-radius: 12px;
+        width: 250px;
+        text-align: center;
+        color: #333;
+        transition: 0.3s;
+        border: 1px solid #d8f3ef;
+    }
+
+    .box:hover {
+        background: #e6f9f7;
+        transform: translateY(-5px);
+    }
+
+    /* ---------------- FOOTER ---------------- */
+    footer {
+        margin-top: auto;
+        background: #008080;
+        padding: 25px;
+        text-align: center;
+        color: #fff;
+        font-size: 0.9rem;
+    }
+
+    footer a {
+        color: #a7ffeb;
+        margin: 0 8px;
+        text-decoration: none;
+        transition: color 0.3s;
+    }
+
+    footer a:hover {
+        color: #fff;
+    }
+
+    /* ---------------- RESPONSIVE ---------------- */
+    @media (max-width: 768px) {
+        nav { flex-direction: column; gap: 10px; }
+        .stats { flex-direction: column; align-items: center; }
+        .buttons { flex-direction: column; gap: 15px; }
+        section { margin: 15px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+    <div class="logo">
+        <img src="{% static 'images/logo.jpg' %}" alt="Logo">
+
+        <span>Sports Management</span>
+    </div>
+    <div>
+        <a href="{% url 'event_list' %}">Tournaments</a>
+        
+        <a href="{% url 'login' %}" class="btn">Login</a>
+        <a href="{% url 'register' %}" class="btn">Register</a>
+    </div>
+</nav>
+
+<!-- HERO SECTION -->
+<header>
+    <h1>Technology to Make Sports Event Management a Breeze</h1>
+    <p>The most efficient platform to help you manage tournaments, teams, and player details — all in one place.</p>
+    <div class="buttons">
+        <a href="{% url 'event_list' %}" class="btn">Explore Tournaments</a>
+        
+    </div>
+</header>
+
+<!-- STATS -->
+
+    <div class="stats">
+    <div class="card">
+        <h3>{{ total_events }}</h3>
+        <p>Total Events</p>
+    </div>
+    <div class="card">
+        <h3>{{ upcoming_events }}</h3>
+        <p>Upcoming Events</p>
+    </div>
+    <div class="card">
+        <h3>{{ total_participants }}</h3>
+        <p>Total Participants</p>
+    </div>
+   
+</div>
+
+
+
+<!-- SECTION -->
+<section>
+    <h2>Upcoming Fixtures</h2>
+    <div class="grid">
+        {% for event in upcoming_fixtures %}
+            <div class="box">
+                {{ event.name }}<br>
+                <small>{{ event.date|date:"d M Y" }}</small>
+            </div>
+        {% empty %}
+            <p>No upcoming events.</p>
+        {% endfor %}
+    </div>
+</section>
+<section>
+    <h2>Today's Results</h2>
+    <div class="grid">
+        {% if todays_results %}
+            {% for event in todays_results %}
+                <div class="box">
+                    <strong>{{ event.event_name }}</strong>
+                    <ul>
+                        {% for res in event.results %}
+                            <li>{{ res }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No results for today.</p>
+        {% endif %}
+    </div>
+</section>
+
+
+<section>
+    <h2>Leaderboard</h2>
+    <div class="grid">
+        {% if leaderboard %}
+            {% for participant in leaderboard %}
+                <div class="box">
+                    {{ participant.user.username }} — {{ participant.total_score }} points
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No leaderboard data available.</p>
+        {% endif %}
+    </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+    &copy; 2025 Sports Event Management System | Made with ❤️ by Your Team<br>
+    <a href="#">Facebook</a> | <a href="#">Instagram</a> | <a href="#">Twitter</a>
+</footer>
+
+</body>
+</html>

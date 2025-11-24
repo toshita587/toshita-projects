@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pending Sponsor Requests</title>
+    <style>
+        body { font-family: Poppins, sans-serif; padding: 20px; background: #f5f6fa; }
+        h2 { color: #00796b; }
+        table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; }
+        th { background: #00796b; color: #fff; }
+        tr:hover { background: #eef1ff; }
+        a.approve-btn {
+            background: teal; padding: 6px 10px; color: #fff; border-radius: 5px; text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+<h2>📬 Sponsor Event Requests</h2>
+
+<table>
+    <tr>
+        <th>Name</th>
+        <th>Sponsor</th>
+        <th>Date</th>
+        <th>Location</th>
+        <th>Package</th>
+        <th>Action</th>
+    </tr>
+
+    {% for ev in pending_events %}
+    <tr>
+        <td>{{ ev.name }}</td>
+        <td>{{ ev.created_by.username }}</td>
+        <td>{{ ev.date }}</td>
+        <td>{{ ev.location }}</td>
+        <td>{{ ev.sponsor_package }}</td>
+        <td>
+  <form method="post" action="{% url 'approve_event' ev.id %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="approve-btn">Approve</button>
+  </form>
+
+  <form method="post" action="{% url 'reject_event' ev.id %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="reject-btn" style="background:#f44336;padding:6px 10px;color:#fff;border-radius:5px;border:none;">
+      Reject
+    </button>
+  </form>
+</td>
+
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" style="text-align:center;">No pending requests</td></tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

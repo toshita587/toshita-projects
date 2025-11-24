@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Leaderboard — {{ participants.0.event.name }}</title>
+
+  <!-- Google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #f6f8fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent1: linear-gradient(90deg,#06b6d4,#059669);
+      --accent2: #7c3aed;
+      --success:#10b981;
+      --table-border: rgba(15,23,42,0.06);
+      --radius:14px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;
+      background:var(--bg);
+      color:#0f1724;
+      margin:0;
+      padding:28px;
+    }
+
+    .wrap{max-width:1100px;margin:0 auto}
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:0 10px 30px rgba(10,15,30,0.06);
+      border:1px solid var(--table-border);
+      overflow:hidden;
+    }
+
+    .header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+    }
+    .title h1{
+      font-size:1.25rem;
+      margin:0;
+      font-weight:700;
+    }
+    .title small{color:var(--muted);margin-top:4px;font-weight:600}
+
+    .controls{
+      display:flex;gap:10px;align-items:center;
+    }
+    .search{
+      display:flex;align-items:center;gap:8px;background:#f1f5f9;padding:8px 10px;border-radius:10px;border:1px solid var(--table-border)
+    }
+    .search input{border:none;background:transparent;outline:none;font-weight:600;width:180px}
+
+    /* Table responsive wrapper */
+    .table-wrap{overflow:auto;border-radius:10px;border:1px solid var(--table-border)}
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:680px;
+    }
+
+    thead th{
+      position:sticky;top:0;
+      background:linear-gradient(180deg,#ffffff,#fbfdff);
+      text-align:center;
+      font-weight:700;
+      padding:12px 14px;
+      border-bottom:1px solid var(--table-border);
+      color:#0f1724;
+    }
+
+    tbody td{
+      padding:12px 14px;
+      border-bottom:1px dashed rgba(15,23,42,0.03);
+      color:#374151;
+      vertical-align:middle;
+      text-align:center;
+      font-weight:600;
+    }
+
+    tbody tr:hover td{background:#fbfdff}
+
+    .participant-cell{
+      text-align:left;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding-left:20px;
+    }
+
+    .avatar{
+      width:42px;height:42px;border-radius:8px;
+      background:linear-gradient(90deg,#e6f9f7,#dbeafe);
+      display:inline-grid;place-items:center;font-weight:700;color:#064e3b;
+      flex-shrink:0;
+      border:1px solid rgba(15,23,42,0.04);
+    }
+
+    .username{font-weight:700;color:#0f1724}
+
+    .score-badge{
+      display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;
+      background:linear-gradient(90deg,#ecfeff,#d1fae5);
+      color:#064e3b;
+      min-width:56px;
+    }
+
+    .total-badge{
+      background:linear-gradient(90deg,#eef2ff,#ede9fe);
+      color: #4c1d95;
+      padding:7px 12px;border-radius:999px;font-weight:800;
+    }
+
+    .no-data{
+      padding:20px;text-align:center;color:var(--muted);font-weight:700;
+    }
+
+    /* small screens: stack columns vertically using a summary view */
+    @media (max-width:780px){
+      .table-wrap{border-radius:12px;overflow:visible}
+      table{min-width:unset}
+      thead{display:none}
+      tbody td{display:block;padding:12px 16px}
+      tbody tr{margin-bottom:10px;background:var(--card);border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.03);border:1px solid var(--table-border);overflow:hidden}
+      .participant-cell{padding:12px 16px}
+      .row-grid{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+      .score-inline{display:flex;gap:8px;flex-wrap:wrap}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <div class="title">
+          <h1>Leaderboard</h1>
+          <small>{{ participants.0.event.name }}</small>
+        </div>
+
+        <div class="controls">
+          <div class="search" role="search" aria-label="Search participants">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.4"></circle></svg>
+            <input type="search" placeholder="Search participant..." aria-label="search">
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Leaderboard table">
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left;padding-left:20px">Participant</th>
+
+              {# Use first participant's scores to build column headers (keeps original logic) #}
+              {% if participants and participants.0.scores.exists %}
+                {% for _ in participants.0.scores.all %}
+                  <th>Round {{ forloop.counter }}</th>
+                {% endfor %}
+              {% else %}
+                <th>Round 1</th>
+              {% endif %}
+
+              <th>Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% if participants %}
+              {% for p in participants %}
+                <tr>
+                  <td class="participant-cell">
+                    <div class="avatar">{{ p.user.username|slice:":1"|upper }}</div>
+                    <div>
+                      <div class="username">{{ p.user.username }}</div>
+                      <div style="color:var(--muted);font-size:0.9rem;margin-top:4px;">Team: {{ p.team_name|default:'—' }}</div>
+                    </div>
+                  </td>
+
+                  {% if p.scores.exists %}
+                    {% for score in p.scores.all %}
+                      <td><span class="score-badge">{{ score.score }}</span></td>
+                    {% endfor %}
+                  {% else %}
+                    <td colspan="100%" class="no-data">No scores yet</td>
+                  {% endif %}
+
+                  <td>
+                    <span class="total-badge">{{ p.total_score|default:"0" }}</span>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="100%" class="no-data">No participants found.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

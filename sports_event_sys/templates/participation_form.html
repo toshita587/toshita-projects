@@ -1,0 +1,181 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Participate — {{ event.name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #f7fafc;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --primary-start: #06b6d4;
+      --primary-end: #059669;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:var(--bg); color:#0f1724; margin:0; padding:32px}
+
+    .wrap{max-width:760px;margin:24px auto}
+    .card{background:var(--card);border-radius:var(--radius);padding:22px;border:1px solid rgba(15,23,36,0.06);box-shadow:0 8px 24px rgba(15,23,36,0.04)}
+
+    .header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .title{font-size:1.25rem;font-weight:700}
+    .subtitle{color:var(--muted);font-weight:600;font-size:0.95rem}
+
+    form .row{display:flex;gap:12px;margin-top:12px}
+    form .col{flex:1}
+    label{display:block;font-weight:700;margin-bottom:8px}
+    input[type="text"], input[type="email"], select, textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(15,23,36,0.06);font-weight:600}
+    textarea{min-height:90px;resize:vertical}
+
+    .note{font-size:0.9rem;color:var(--muted);margin-top:8px}
+
+    .actions{display:flex;gap:12px;align-items:center;justify-content:flex-end;margin-top:18px}
+    .btn{padding:10px 14px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--primary-start),var(--primary-end));color:white}
+    .btn.ghost{background:transparent;border:1px solid rgba(15,23,36,0.06)}
+
+    /* small checkbox row */
+    .inline{display:flex;align-items:center;gap:8px}
+
+    /* simple responsive */
+    @media(max-width:640px){
+      .row{flex-direction:column}
+      .actions{flex-direction:column-reverse}
+      .actions .btn{width:100%}
+    }
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:var(--card);border-radius:12px;padding:18px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(2,6,23,0.4)}
+    .modal h3{margin:0 0 8px 0}
+    .modal p{color:var(--muted);margin:0 0 16px 0}
+    .modal .row{justify-content:flex-end}
+
+    .alert{background:#fffbeb;border-left:4px solid #f59e0b;padding:10px;border-radius:8px;color:#92400e;margin-bottom:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="region" aria-labelledby="participate-title">
+      <div class="header">
+        <div>
+          <div id="participate-title" class="title">Participate in {{ event.name }}</div>
+          <div class="subtitle">Join the event — fill the details below to register</div>
+        </div>
+        <div class="subtitle">Date: <strong>{{ event.date }}</strong></div>
+      </div>
+
+      {% if already_on_date %}
+      <div class="alert">⚠ You already have another event on this date. Submitting will register you for this event as well.</div>
+      {% endif %}
+
+      <form id="participation-form" method="POST" data-already="{{ already_on_date|yesno:'true,false' }}">
+        {% csrf_token %}
+
+        <!-- Keep using Django form rendering for fields the server provides -->
+        {{ form.non_field_errors }}
+
+        <div class="row">
+          <div class="col">
+            <label for="id_team_name">Team Name</label>
+            {{ form.team_name }}
+          </div>
+          <div class="col">
+            <label for="id_user">User</label>
+            {{ form.user }}
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <label for="id_semester">Semester</label>
+            {{ form.semester }}
+          </div>
+          <div class="col">
+            <label for="id_course">Course</label>
+            {{ form.course }}
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label for="id_team_members">Team Members (one per line)</label>
+          {{ form.team_members }}
+          <div class="note">Add names separated by new lines. Max 200 characters.</div>
+        </div>
+
+        <div class="actions">
+          <a href="{% url 'event_list' %}" class="btn ghost">Back to Events</a>
+          <button type="submit" class="btn primary">Submit Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom modal (used only when user already has event on same date) -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <h3>Already registered on this date</h3>
+      <p>It looks like you already have an event scheduled on <strong>{{ event.date }}</strong>. Do you still want to register for <strong>{{ event.name }}</strong>?</p>
+      <div class="row" style="margin-top:12px;gap:10px">
+        <button id="modal-cancel" class="btn ghost">Cancel</button>
+        <button id="modal-proceed" class="btn primary">Yes, register</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const form = document.getElementById('participation-form');
+      if(!form) return;
+
+      const already = form.dataset.already === 'true';
+      const backdrop = document.getElementById('modal-backdrop');
+      const btnCancel = document.getElementById('modal-cancel');
+      const btnProceed = document.getElementById('modal-proceed');
+
+      function openModal(){ backdrop.style.display = 'flex'; backdrop.setAttribute('aria-hidden','false'); }
+      function closeModal(){ backdrop.style.display = 'none'; backdrop.setAttribute('aria-hidden','true'); }
+
+      if(already){
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          openModal();
+        });
+
+        btnCancel.addEventListener('click', function(){
+          closeModal();
+          window.location.href = "{% url 'event_list' %}";
+        });
+
+        btnProceed.addEventListener('click', function(){
+          closeModal();
+          // allow the form to submit normally
+          form.removeEventListener('submit', function(){});
+          form.submit();
+        });
+
+        // close modal on backdrop click
+        backdrop.addEventListener('click', function(e){ if(e.target === backdrop) { closeModal(); } });
+
+        // keyboard accessibility
+        document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModal(); });
+      }
+
+      // small client-side enhancement: limit team_members length
+      const members = document.getElementById('id_team_members');
+      if(members){
+        members.addEventListener('input', function(){
+          const max = 200;
+          if(this.value.length > max){ this.value = this.value.slice(0, max); }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,481 @@
+create a controller named GeminiController
+
+
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Smalot\PdfParser\Parser;
+use Illuminate\Support\Facades\Storage;
+
+class GeminiController extends Controller
+{
+    public function analyzeResume(Request $request)
+{
+    $jobs = json_decode($request->input('jobs'), true);
+    $resumeText = '';
+
+    if ($request->hasFile('resumeFile')) {
+        $file = $request->file('resumeFile');
+
+        if ($file->getClientOriginalExtension() === 'pdf') {
+            $parser = new Parser();
+            $pdf = $parser->parseFile($file->getPathname());
+            $resumeText = $pdf->getText();
+        } else {
+            return response()->json(['result' => 'Only PDF files are supported right now.'], 400);
+        }
+    }
+
+    if (!$resumeText || empty($jobs)) {
+        return response()->json(['result' => 'Please provide both resume and job descriptions.'], 400);
+    }
+
+    // Use the same prompt logic as before
+    $prompt = "Here is a resume:\n\n$resumeText\n\nMatch it with these job descriptions:\n\n";
+    foreach ($jobs as $index => $job) {
+        $prompt .= ($index + 1) . ". " . $job . "\n";
+    }
+    $prompt .= "\nTell me the best match and explain why. Keep the answer clear and concise, limited to 10 key bullet points or sentences.";
+
+        $apiKey = env('GEMINI_API_KEY');
+    
+        try {
+            $response = Http::post("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey", [
+                'contents' => [
+                    [
+                        'parts' => [
+                            ['text' => $prompt]
+                        ]
+                    ]
+                ]
+            ]);
+    
+            $result = $response->json();
+    
+            if (isset($result['candidates'][0]['content']['parts'][0]['text'])) {
+                return response()->json([
+                    'result' => $result['candidates'][0]['content']['parts'][0]['text']
+                ]);
+            } else {
+                return response()->json(['result' => 'No valid response from Gemini API.'], 500);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['result' => 'Error contacting Gemini API: ' . $e->getMessage()], 500);
+        }
+    }
+    
+
+
+    public function resumeai(){
+        return view('front.account.analyze-resume');
+
+    }
+}
+
+
+
+create blade file in front\account name analyze-resume.blade
+@extends('front.layouts.app') {{-- Adjust this if your layout file is different --}}
+
+@section('main')
+<div class="container mx-auto px-4 py-6">
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">🎯 AI Resume Matcher</h2>
+
+        <form id="resumeForm" class="space-y-5" enctype="multipart/form-data">
+    @csrf
+
+    <div>
+        <label for="resumeFile" class="mb-2">Upload Your Resume (PDF)</label>
+        <input type="file" id="resumeFile" name="resumeFile" accept=".pdf,.doc,.docx" class="w-full border border-gray-300 p-3 rounded-lg" />
+    </div>
+
+    <div>
+        <label for="jobs" class="block text-gray-700 font-semibold mb-2">Job Descriptions (one per line)</label>
+        <textarea id="jobs" name="jobs" class="w-full border border-gray-300 p-3 rounded-lg" rows="3" placeholder="Enter job descriptions here..."></textarea>
+    </div>
+
+    <div class="text-center">
+        <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition duration-200">
+            🔍 Analyze Resume
+        </button>
+    </div>
+</form>
+        <div id="result" class="mt-6 bg-gray-100 p-5 rounded-lg shadow-inner hidden">
+            <h3 class="text-xl font-bold text-green-700 mb-3">✅ AI Result:</h3>
+            <div id="resultText" class="whitespace-pre-wrap text-gray-800 text-sm"></div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+  $('#resumeForm').submit(function(e){
+    e.preventDefault();
+
+    const resumeFile = $('#resumeFile')[0].files[0];
+    const jobsText = $('#jobs').val().trim();
+
+    if (!resumeFile) {
+        alert("Please upload a resume file.");
+        return;
+    }
+
+    if (!jobsText) {
+        alert("Please enter at least one job description.");
+        return;
+    }
+
+    const jobsArray = jobsText.split('\n').filter(line => line.trim() !== '');
+    const formData = new FormData();
+
+    formData.append('resumeFile', resumeFile);
+    formData.append('jobs', JSON.stringify(jobsArray));
+    formData.append('_token', "{{ csrf_token() }}");
+
+    // Disable the button to prevent accidental double-submission
+    const $button = $(this).find('button[type=submit]');
+    $button.prop('disabled', true).text('🔄 Analyzing...');
+
+    $.ajax({
+        url: "{{ route('account.analyzeResume') }}",
+        type: "POST",
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function (data) {
+            $('#result').removeClass('hidden');
+            $('#resultText').text(data.result);
+        },
+        error: function (xhr, status, error) {
+            console.error("AJAX Error:", error);
+            alert("Something went wrong. Please try again.");
+        },
+        complete: function () {
+            // Re-enable the button
+            $button.prop('disabled', false).text('🔍 Analyze Resume');
+        }
+    });
+});
+
+</script>
+@endpush
+
+
+
+web.hph->>
+
+
+<?php
+
+use App\Http\Controllers\accountcontroller;
+use App\Http\Controllers\homecontroller;
+use App\Http\Controllers\JobsController;
+use App\Http\Controllers\admin\DashboardController;
+use App\Http\Controllers\admin\UserController;
+use App\Http\Controllers\admin\JobController;
+use App\Http\Controllers\admin\JobApplicationController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\GeminiController;
+
+use Symfony\Component\HttpFoundation\AcceptHeader;
+
+//Route::get('/', function () {
+  //  return view('welcome');
+//});
+route::get('/',[homecontroller::class,'index'])->name('home');
+route::get('/jobs',[JobsController::class,'index'])->name('jobs');
+Route::get('/jobs/detail/{id}', [JobsController::class, 'detail'])->name('jobDetail');
+Route::post('/apply-job', [JobsController::class, 'applyJob'])->name('applyJob');
+Route::post('/save-job', [JobsController::class, 'saveJob'])->name('saveJob');
+
+
+Route::group(['prefix' => 'admin','middleware' => 'checkRole'],function()
+{
+	Route::get('/dashboard',[DashboardController::class,'index'])->name('admin.dashboard');
+	Route::get('/users',[UserController::class,'index'])->name('admin.users');
+	Route::get('/users/{id}',[UserController::class,'edit'])->name('admin.users.edit');
+	Route::put('/users/{id}',[UserController::class,'update'])->name('admin.users.update');
+	Route::delete('/users',[UserController::class,'destroy'])->name('admin.users.destroy');
+	Route::get('/jobs',[JobController::class,'index'])->name('admin.jobs');
+	Route::get('/jobs/edit/{id}',[JobController::class,'edit'])->name('admin.jobs.edit');
+	Route::put('/jobs/{id}',[JobController::class,'update'])->name('admin.jobs.update');
+  Route::delete('/jobs',[JobController::class,'destroy'])->name('admin.jobs.destroy');
+	Route::get('/job-applications',[JobApplicationController::class,'index'])->name('admin.JobApplications');
+  Route::delete('/job-applications',[JobApplicationController::class,'destroy'])->name('admin.JobApplications.destroy');
+
+});
+
+
+route::group(['prefix'=>'account'],function(){
+//guest routes
+Route::group(['middleware' => 'guest'], function () {
+  route::get('/register',[accountcontroller::class,'registration'])->name('account.registration');
+route::post('/process-register',[accountcontroller::class,'processRegistration'])->name('account.processRegistration');
+route::get('/login',[accountcontroller::class,'login'])->name('account.login');
+route::post('/authenticate',[accountcontroller::class,'authenticate'])->name('account.authenticate');
+
+});
+
+//authenticated routes
+Route::group(['middleware' => 'auth'], function () {
+  route::get('/profile',[accountcontroller::class,'profile'])->name('account.profile');
+  route::put('/update-profile',[accountcontroller::class,'updateprofile'])->name('account.updateprofile');
+  route::get('/logout',[accountcontroller::class,'logout'])->name('account.logout');
+  Route::post('/account/update-profile-pic', [accountcontroller::class, 'updateprofilepic'])->name('account.updateprofilepic');
+  route::get('/create-job',[accountcontroller::class,'createjob'])->name('account.createjob');
+  route::post('/save-job',[accountcontroller::class,'saveJob'])->name('account.saveJob');
+  route::match(['get', 'post'],'/my-jobs',[accountcontroller::class,'myjobs'])->name('account.myjobs');
+  route::get('/my-jobs/edit/{jobId}',[accountcontroller::class,'editJob'])->name('account.editJob');
+  route::post('/update-job/{jobId}',[accountcontroller::class,'updateJob'])->name('account.updateJob');
+  Route::post('/delete-job', [accountcontroller::class, 'deleteJob'])->name('account.deleteJob');
+  Route::get('/my-job-applications', [accountcontroller::class, 'myJobApplications'])->name('account.myJobApplications');
+  Route::post('/remove-job-application', [accountcontroller::class, 'removeJobs'])->name('account.removeJobs');
+  Route::get('/saved-jobs', [accountcontroller::class, 'savedJobs'])->name('account.savedJobs');
+  Route::post('/remove-saved-job', [accountcontroller::class, 'removeSavedJob'])->name('account.removeSavedJob');
+  Route::post('/update-password', [accountcontroller::class, 'updatePassword'])->name('account.updatePassword');
+  Route::post('/analyze-resume', [GeminiController::class, 'analyzeResume'])->name('account.analyzeResume');
+  Route::get('/resumeai',  [GeminiController::class, 'resumeai'])->name('account.analyzeResumePages');
+
+
+
+});
+
+});
+
+
+sidebar.php->>
+<div class="s-body text-center mt-3">
+    @if(Auth::user()->image!="")
+    <img src="{{ asset('profile_pic/thumb/'.Auth::user()->image) }}" 
+         alt="avatar"  class="rounded-circle img-fluid" style="width: 150px;">
+         @else
+         <img src="{{ asset('assets/images/avatar7.png') }}" 
+         alt="avatar"  class="rounded-circle img-fluid" style="width: 150px;">
+
+         @endif
+         
+        <h5 class="mt-3 pb-0">{{Auth::user()->name}}</h5>
+         <p class="text-muted mb-1 fs-6">{{Auth::user()->designation}}</p>
+         <div class="d-flex justify-content-center mb-2">
+         <button data-bs-toggle="modal" data-bs-target="#exampleModal" type="button" class="btn btn-primary">Change Profile Picture</button>
+        </div>
+        </div>
+            </div>
+            <div class="card account-nav border-0 shadow mb-4 mb-lg-0">
+                <div class="card-body p-0">
+                <ul class="list-group list-group-flush ">
+                        <li class="list-group-item d-flex justify-content-between p-3">
+                            <a href="{{route('account.profile')}}">Account Settings</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{route('account.createjob')}}">Post a Job</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{route('account.myjobs')}}">My Jobs</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{route('account.myJobApplications')}}">Jobs Applied</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{route('account.savedJobs')}}">Saved Jobs</a>
+                        </li>   
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{ route('account.analyzeResumePages') }}">🔍 AI Resume Matcher</a>
+                        </li>
+  
+                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                            <a href="{{route('account.logout')}}">logout</a>
+                        </li>                                                      
+                    </ul>
+                </div>
+            </div>
+
+
+genrate a api key and paste it in .env like this
+GEMINI_API_KEY=AIzaSyAXHRDANpteEWY2a4CkCA1NJyFYrnA2LJA
+
+
+
+
+sevice.php->
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Third Party Services
+    |--------------------------------------------------------------------------
+    |
+    | This file is for storing the credentials for third party services such
+    | as Mailgun, Postmark, AWS and more. This file provides the de facto
+    | location for this type of information, allowing packages to have
+    | a conventional file to locate the various service credentials.
+    |
+    */
+
+    'postmark' => [
+        'token' => env('POSTMARK_TOKEN'),
+    ],
+
+    'ses' => [
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+    ],
+
+    'resend' => [
+        'key' => env('RESEND_KEY'),
+    ],
+
+    'slack' => [
+        'notifications' => [
+            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
+            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
+        ],
+    ],
+    'gemini' => [
+    'key' => env('GEMINI_API_KEY'),
+],
+
+
+];
+
+
+app.blade.php->
+
+
+<!DOCTYPE html>
+<html class="no-js" lang="en_AU" />
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<title>jobseekers | Find Best Jobs</title>
+	<meta name="description" content="" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, maximum-scale=1, user-scalable=no" />
+	<meta name="HandheldFriendly" content="True" />
+	<meta name="pinterest" content="nopin" />
+    <meta name="csrf-token" content="{{csrf_token()}}" />
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css" />
+    <link rel="stylesheet" type="text/css" href="{{asset('assets/css/style.css')}}" />
+	<!-- Fav Icon -->
+	<link rel="shortcut icon" type="image/x-icon" href="#" />
+</head>
+<body data-instant-intensity="mousedown">
+<header>
+	<nav class="navbar navbar-expand-lg navbar-light bg-white shadow py-3">
+		<div class="container">
+			<a class="navbar-brand" href="index.html">jobseekers</a>
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			<div class="collapse navbar-collapse" id="navbarSupportedContent">
+				<ul class="navbar-nav ms-0 ms-sm-0 me-auto mb-2 mb-lg-0 ms-lg-4">
+					<li class="nav-item">
+						<a class="nav-link" aria-current="page" href="{{route('home')}}">Home</a>
+					</li>	
+					<li class="nav-item">
+						<a class="nav-link" aria-current="page" href="jobs.html">Find Jobs</a>
+					</li>										
+				</ul>
+				@if(!Auth::check())
+					<a class="btn btn-outline-primary me-2" href="{{route('account.login')}}" type="submit">Login</a>
+				@else
+					@if(Auth::user()->role =='admin')
+					<a class="btn btn-outline-primary me-2" href="{{route('admin.dashboard')}}" type="submit">Admin</a>
+					@endif
+					<a class="btn btn-outline-primary me-2" href="{{route('account.profile')}}" type="submit">Account</a>
+				@endif
+
+				<a class="btn btn-primary" href="{{route('account.createjob')}}" type="submit">Post a Job</a>
+			</div>
+		</div>
+	</nav>
+</header>
+
+@yield('main')
+
+
+<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title pb-0" id="exampleModalLabel">Change Profile Picture</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="profilepicform" name="profilepicform" action=" " method="post">
+            <div class="mb-3">
+                <label for="exampleInputEmail1" class="form-label">Profile Image</label>
+                <input type="file" class="form-control" id="image"  name="image">
+				<p class="text-danger" id="image-error"></p>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary mx-3">Update</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+            
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="bg-dark py-3 bg-2">
+<div class="container">
+    <p class="text-center text-white pt-3 fw-bold fs-6">© 2023 xyz company, all right reserved</p>
+</div>
+</footer> 
+<script src="{{ asset('assets/js/jquery-3.6.0.min.js')}}"></script>
+<script src="{{asset('assets/js/bootstrap.bundle.5.1.3.min.js')}}"></script>
+<script src="{{asset('assets/js/instantpages.5.1.0.min.js')}}"></script>
+<script src="{{asset('assets/js/lazyload.17.6.0.min.js')}}"></script>
+<script src="{{asset('assets/js/custom.js')}}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    $.ajaxSetup({
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+        }
+    });
+
+    $('#profilepicform').submit(function(e){
+        e.preventDefault();
+
+        var formData = new FormData(this);
+
+        $.ajax({
+            url:'{{route("account.updateprofilepic")}}',
+            type:'post',
+            data: formData,
+            dataType:'json',
+            contentType: false,
+            processData: false,
+            success:function(response){
+                if(response.status==false){
+                    var errors=response.errors;
+                    if(errors.image){
+                        $('#image-error').html(errors.image)
+                    }
+                } else {
+                    window.location.href="{{url()->current()}}"
+                }
+            }
+        });
+    })
+</script>
+
+@stack('scripts')
+@yield('customJs')
+</body>
+</html>
+
+
+in terminal install this 
+
+composer require smalot/pdfparser

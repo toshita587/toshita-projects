@@ -1,0 +1,687 @@
+jobscontroller-><?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Job;
+use App\Models\SavedJob;
+use App\Models\JobApplication;
+use App\Models\JobType;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+class JobsController extends Controller
+{
+    public function index(Request $request)
+    {
+        $categories = Category::where('status', 1)->get();
+        $jobTypes = JobType::where('status', 1)->get();
+
+        // Correctly eager load relationships
+        $jobs = Job::where('status', 1);
+        if(!empty($request->keyword)){
+
+            $jobs=$jobs->where(function($query) use($request){
+                $query->orWhere('title','like','%'.$request->keyword.'%');
+                $query->orWhere('keywords','like','%'.$request->keyword.'%');
+
+
+
+            });
+        }
+        if(!empty($request->location)){
+            $jobs=$jobs->where('location',$request->location);
+
+        }
+        
+        if(!empty($request->category)){
+            $jobs=$jobs->where('category_id',$request->category);
+
+        }
+
+        $jobTypeArray=[];
+
+        if(!empty($request->job_type)){
+            $jobTypeArray = explode(',', $request->job_type);
+            $jobs = $jobs->whereIn('job_type_id', $jobTypeArray);
+        }
+        
+        
+
+        if(!empty($request->experience)){
+            $jobs=$jobs->where('experience',$request->experience);
+
+        }
+
+
+        $jobs=$jobs->with(['jobType','category']);
+        if(!empty( $request->sort==0))
+        {
+            $jobs=$jobs  ->orderBy('created_at', 'ASC');
+        } else{
+            $jobs=$jobs  ->orderBy('created_at', 'DESC');
+        }
+       
+        $jobs=$jobs  ->paginate(9);
+
+        return view('front.jobs', [
+            'categories' => $categories,
+            'jobTypes' => $jobTypes,
+            'jobs' => $jobs,
+            'jobTypeArray'=>$jobTypeArray
+        ]);
+    }
+
+    public function detail($id)
+    {
+        $job=Job::where([
+                                    'id'=>$id,
+                                    'status'=>1
+                                ])->with(['jobType','category'])->first();
+
+        if($job == null){
+            abort(404);
+        }
+
+        $count=0;
+        if(Auth::user()){
+        $count= SavedJob::where([
+
+            'user_id'=> Auth::user()->id,
+            'job_id'=>$id
+        ])->count();
+        }
+    
+
+           $applications = JobApplication::where('job_id',$id)->with('user')->get();
+
+        return view('front.jobDetail',['job'=>$job,
+                                                    'count'=>$count,
+                                                    'applications' =>$applications
+                                                ]);
+    }
+
+    public function applyJob(Request $request)
+    {
+        $request->validate([
+            'job_id' => 'required|exists:jobs,id',
+            'cover_letter' => 'required|string',
+            'resume' => 'required|file|mimes:pdf|max:2048',
+            'expected_salary' => 'nullable|numeric'
+        ]);
+    
+        $job = Job::find($request->job_id);
+        
+        if (!$job || $job->user_id == Auth::id()) {
+            return response()->json(['status' => false, 'message' => 'you can not apply to your own job .']);
+        }
+    
+        $exists = JobApplication::where([
+            'user_id' => Auth::id(),
+            'job_id' => $job->id
+        ])->exists();
+    
+        if ($exists) {
+            return response()->json(['status' => false, 'message' => 'You already applied on this job.']);
+        }
+    
+        // Save resume
+        $resumePath = $request->file('resume')->store('resumes', 'public');
+    
+        // Create application
+        $application = new JobApplication();
+        $application->job_id = $job->id;
+        $application->user_id = Auth::id();
+        $application->employer_id = $job->user_id;
+        $application->applied_date = now();
+        $application->cover_letter = $request->cover_letter;
+        $application->resume = $resumePath;
+        $application->expected_salary = $request->expected_salary;
+        $application->save();
+    
+        return response()->json(['status' => true, 'message' => 'Application submitted successfully.']);
+    }
+    
+
+    public function saveJob(Request $request)
+{
+    $id =$request->id;
+
+    $job =Job::find($id);
+    if($job == null ){
+
+        session()->flash('error','Job not found');
+            return response()->json([
+                'status' =>false,
+                
+            ]);
+    }
+
+    $count= SavedJob::where([
+
+        'user_id'=> Auth::user()->id,
+        'job_id'=>$id
+    ])->count();
+
+    if($count>0){
+        session()->flash('error','You already saved this job.');
+            return response()->json([
+                'status' =>false,
+                
+            ]);
+    }
+
+    $savedJob = new SavedJob;
+    $savedJob->job_id=$id;
+    $savedJob->user_id=Auth::user()->id;
+    $savedJob->save();
+
+    session()->flash('success','You have successfully saved the job.');
+            return response()->json([
+                'status' =>true,
+                
+            ]);
+
+}
+
+}
+
+
+app.blade.php->
+
+<!DOCTYPE html>
+<html class="no-js" lang="en_AU" />
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<title>jobseekers | Find Best Jobs</title>
+	<meta name="description" content="" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, maximum-scale=1, user-scalable=no" />
+	<meta name="HandheldFriendly" content="True" />
+	<meta name="pinterest" content="nopin" />
+    <meta name="csrf-token" content="{{csrf_token()}}" />
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css" />
+    <link rel="stylesheet" type="text/css" href="{{asset('assets/css/style.css')}}" />
+	<!-- Fav Icon -->
+	<link rel="shortcut icon" type="image/x-icon" href="#" />
+</head>
+<body data-instant-intensity="mousedown">
+<header>
+	<nav class="navbar navbar-expand-lg navbar-light bg-white shadow py-3">
+		<div class="container">
+			<a class="navbar-brand" href="index.html">jobseekers</a>
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			<div class="collapse navbar-collapse" id="navbarSupportedContent">
+				<ul class="navbar-nav ms-0 ms-sm-0 me-auto mb-2 mb-lg-0 ms-lg-4">
+					<li class="nav-item">
+						<a class="nav-link" aria-current="page" href="{{route('home')}}">Home</a>
+					</li>	
+					<li class="nav-item">
+						<a class="nav-link" aria-current="page" href="jobs.html">Find Jobs</a>
+					</li>										
+				</ul>
+				@if(!Auth::check())
+					<a class="btn btn-outline-primary me-2" href="{{route('account.login')}}" type="submit">Login</a>
+				@else
+					@if(Auth::user()->role =='admin')
+					<a class="btn btn-outline-primary me-2" href="{{route('admin.dashboard')}}" type="submit">Admin</a>
+					@endif
+					<a class="btn btn-outline-primary me-2" href="{{route('account.profile')}}" type="submit">Account</a>
+				@endif
+
+				<a class="btn btn-primary" href="{{route('account.createjob')}}" type="submit">Post a Job</a>
+			</div>
+		</div>
+	</nav>
+</header>
+
+@yield('main')
+
+
+<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title pb-0" id="exampleModalLabel">Change Profile Picture</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="profilepicform" name="profilepicform" action=" " method="post">
+            <div class="mb-3">
+                <label for="exampleInputEmail1" class="form-label">Profile Image</label>
+                <input type="file" class="form-control" id="image"  name="image">
+				<p class="text-danger" id="image-error"></p>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary mx-3">Update</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+            
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="bg-dark py-3 bg-2">
+<div class="container">
+    <p class="text-center text-white pt-3 fw-bold fs-6">© 2023 xyz company, all right reserved</p>
+</div>
+</footer> 
+<script src="{{ asset('assets/js/jquery-3.6.0.min.js')}}"></script>
+<script src="{{asset('assets/js/bootstrap.bundle.5.1.3.min.js')}}"></script>
+<script src="{{asset('assets/js/instantpages.5.1.0.min.js')}}"></script>
+<script src="{{asset('assets/js/lazyload.17.6.0.min.js')}}"></script>
+<script src="{{asset('assets/js/custom.js')}}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    $.ajaxSetup({
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+        }
+    });
+
+    $('#profilepicform').submit(function(e){
+        e.preventDefault();
+
+        var formData = new FormData(this);
+
+        $.ajax({
+            url:'{{route("account.updateprofilepic")}}',
+            type:'post',
+            data: formData,
+            dataType:'json',
+            contentType: false,
+            processData: false,
+            success:function(response){
+                if(response.status==false){
+                    var errors=response.errors;
+                    if(errors.image){
+                        $('#image-error').html(errors.image)
+                    }
+                } else {
+                    window.location.href="{{url()->current()}}"
+                }
+            }
+        });
+    })
+</script>
+
+@stack('scripts')
+@yield('customJs')
+</body>
+</html>
+
+
+
+jobdetail.blade.php->>
+@extends('front.layouts.app')
+@section('main')
+<section class="section-4 bg-2">    
+    <div class="container pt-5">
+        <div class="row">
+            <div class="col">
+                <nav aria-label="breadcrumb" class=" rounded-3 p-3">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{{ route('jobs')}}"><i class="fa fa-arrow-left" aria-hidden="true"></i> &nbsp;Back to Jobs</a></li>
+                    </ol>
+                </nav>
+            </div>
+        </div> 
+    </div>
+    <div class="container job_details_area">
+        <div class="row pb-5">
+            <div class="col-md-8">
+                @include('front.message')
+                <div class="card shadow border-0">
+                    <div class="job_details_header">
+                        <div class="single_jobs white-bg d-flex justify-content-between">
+                            <div class="jobs_left d-flex align-items-center">
+                                <div class="jobs_conetent">
+                                    <a href="#">
+                                        <h4>{{$job->title}}</h4>
+                                    </a>
+                                    <div class="links_locat d-flex align-items-center">
+                                        <div class="location">
+                                            <p> <i class="fa fa-map-marker"></i>{{$job->location}}</p>
+                                        </div>
+                                        <div class="location">
+                                            <p> <i class="fa fa-clock-o"></i>{{$job->jobType->name}}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="jobs_right">
+                                <div class="apply_now {{($count == 1)?'saved-job':''}}">
+                                    <a class="heart_mark" href="javascript:void(0);" onclick="saveJob('{{ $job->id}}')"> <i class="fa fa-heart-o" aria-hidden="true"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="descript_wrap white-bg">
+                        <div class="single_wrap">
+                            <h4>Job description</h4>
+                            {!! nl2br($job->description)!!}
+                        </div>
+                        
+                        @if (!empty($job->responsibility))
+                        <div class="single_wrap">
+                            <h4>Responsibility</h4>
+                            {!! nl2br($job->responsibility)!!}
+                        </div>
+                        @endif
+
+                        @if (!empty($job->qualifications))
+                        <div class="single_wrap">
+                            <h4>Qualifications</h4>
+                            {!! nl2br($job->qualifications)!!}
+                        </div>
+                        @endif
+
+                        @if (!empty($job->benefits))
+                        <div class="single_wrap">
+                            <h4>Benefits</h4>
+                            {!! nl2br($job->benefits)!!}
+                        </div>
+                        @endif
+                        
+                        <div class="border-bottom"></div>
+                        <div class="pt-3 text-end">
+                            @if (Auth::check())
+                                <a href="#" onclick="saveJob('{{ $job->id }}');" class="btn btn-secondary">Save</a>
+                                <a href="javascript:void(0);" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#applyJobModal">
+    Apply
+</a>
+
+                            @else
+                                <a href="javascript:void(0);" class="btn btn-secondary disabled">Login to Save</a>
+                                <a href="javascript:void(0);" class="btn btn-primary disabled">Login to Apply</a>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+
+                @if(Auth::user())
+                    @if(Auth::user()->id== $job->user_id)
+
+                <div class="card shadow border-0 mt-4">
+                    <div class="job_details_header">
+                        <div class="single_jobs white-bg d-flex justify-content-between">
+                            <div class="jobs_left d-flex align-items-center">
+                                <div class="jobs_conetent">
+                                    
+                                        <h4>Applicants</h4>
+                                   
+                                    
+                                </div>
+                            </div>
+                            <div class="jobs_right">
+                                
+                            </div>
+                        </div>
+                    </div>
+                    <div class="descript_wrap white-bg">
+                        
+                        <table class="table table-striped">
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Mobile</th>
+                                <th>Applied Date</th>
+                            </tr>
+                            @if($applications->isNotEmpty())
+                                @foreach ( $applications as $application )
+                                <tr>
+                                    <td>{{$application->user->name}}</td>
+                                    <td>{{$application->user->email}}</td>
+                                    <td>{{$application->user->mobile}}</td>
+                                    <td>
+                                        {{\Carbon\Carbon::parse($application->applied_date)->format('d M,Y')}}
+                                    </td>
+                                    <td>
+                                          <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#applicantDetailsModal{{ $application->id }}">
+                                          View Details
+                                                         </button>
+                                    </td>
+
+                                </tr>
+                                @endforeach
+                                @foreach ($applications as $application)
+                        <!-- Modal for Applicant Details -->
+                        <div class="modal fade" id="applicantDetailsModal{{ $application->id }}" tabindex="-1" aria-labelledby="applicantDetailsModalLabel{{ $application->id }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Applicant: {{ $application->user->name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p><strong>Email:</strong> {{ $application->user->email }}</p>
+                                <p><strong>Mobile:</strong> {{ $application->user->mobile }}</p>
+                                <p><strong>Expected Salary:</strong> ₹{{ number_format($application->expected_salary, 2) }}</p>
+
+                                <p><strong>Cover Letter:</strong></p>
+                                <div class="border p-2" style="white-space: pre-wrap;">{{ $application->cover_letter }}</div>
+
+                                <p><strong>Resume:</strong>
+                                    @if($application->resume)
+                                        <a href="{{ asset('storage/'.$application->resume) }}" target="_blank" class="btn btn-primary btn-sm">Download Resume</a>
+                                    @else
+                                        <span class="text-muted">No resume uploaded</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+                        @endforeach
+
+                                
+                                @else
+                                <tr>
+                                    <td colspan="3">Applicants not found</td>
+                                </tr>
+                            @endif
+                            
+                        </table>
+                        
+                        
+                    </div>
+                </div>
+                @endif
+                @endif
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow border-0">
+                    <div class="job_sumary">
+                        <div class="summery_header pb-1 pt-4">
+                            <h3>Job Summery</h3>
+                        </div>
+                        <div class="job_content pt-3">
+                            <ul>
+                                <li>Published on: <span>{{\Carbon\Carbon::parse($job->created_at)->format('d M,Y')}}</span></li>
+                                <li>Vacancy: <span>{{$job->vacancy}}</span></li>
+                                
+                                @if (!empty($job->salary))
+                                <li>Salary: <span>{{$job->salary}}</span></li>
+                                @endif
+
+                                <li>Location: <span>{{$job->location}}</span></li>
+                                <li>Job Nature: <span>{{$job->jobType->name}}</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="card shadow border-0 my-4">
+                    <div class="job_sumary">
+                        <div class="summery_header pb-1 pt-4">
+                            <h3>Company Details</h3>
+                        </div>
+                        <div class="job_content pt-3">
+                            <ul>
+                                <li>Name: <span>{{$job->company_name}}</span></li>
+
+                                @if (!empty($job->company_location))
+                                <li>Location: <span>{{$job->company_location}}</span></li>
+                                @endif
+
+                                @if (!empty($job->company_website))
+                                <li>Website: <span><a href="{{$job->company_website}}">{{$job->company_website}}</a></span></li>
+                                @endif
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</section>
+<!-- Job Application Modal -->
+<div class="modal fade" id="applyJobModal" tabindex="-1" aria-labelledby="applyJobModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="jobApplicationForm" enctype="multipart/form-data" method="POST" action="{{ route('applyJob') }}">
+      @csrf
+      <input type="hidden" name="job_id" value="{{ $job->id }}">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="applyJobModalLabel">Apply for {{ $job->title }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <div class="mb-3">
+                <label for="cover_letter" class="form-label">Cover Letter</label>
+                <textarea class="form-control" name="cover_letter" rows="4" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="resume" class="form-label">Resume (PDF only)</label>
+                <input type="file" name="resume" accept="application/pdf" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="expected_salary" class="form-label">Expected Salary</label>
+                <input type="number" name="expected_salary" class="form-control">
+            </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Submit Application</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@endsection
+
+@section('customJs')
+<script type="text/javascript">
+function applyJob(id)
+{
+    if(confirm("Are you sure you want to apply on this job?")){
+        $.ajax({
+            url: '{{ route("applyJob") }}',
+            type: 'POST',
+            data: {
+                id: id,
+                _token: '{{ csrf_token() }}'
+            },
+            dataType: 'json',
+            success: function(response){
+                let alertType = response.status ? 'success' : 'danger';
+                $('.job_details_area').prepend(
+                    '<div class="alert alert-' + alertType + '">' + response.message + '</div>'
+                );
+            }
+        });
+    }
+}
+
+
+$('#jobApplicationForm').submit(function(e) {
+    e.preventDefault();
+    
+    let formData = new FormData(this);
+
+    $.ajax({
+        url: '{{ route("applyJob") }}',
+        type: 'POST',
+        data: formData,
+        contentType: false,
+        processData: false,
+        success: function(response) {
+            let alertType = response.status ? 'success' : 'danger';
+            $('.job_details_area').prepend(
+                '<div class="alert alert-' + alertType + '">' + response.message + '</div>'
+            );
+            if (response.status) {
+                $('#applyJobModal').modal('hide');
+                $('#jobApplicationForm')[0].reset();
+            }
+        },
+        error: function(xhr) {
+            console.log("Error:", xhr.responseText);
+        }
+    });
+});
+
+
+function saveJob(id)
+{
+    $.ajax({
+        url: '{{ route("saveJob") }}',
+        type: 'POST',
+        data: {
+            id: id,
+            _token: '{{ csrf_token() }}'
+        },
+        dataType: 'json',
+        success: function(response) {
+            let alertType = response.status ? 'success' : 'danger';
+            let message = response.status ? 'Job saved successfully.' : 'You already saved this job.';
+            $('.job_details_area').prepend(
+                '<div class="alert alert-' + alertType + '">' + message + '</div>'
+            );
+        },
+        error: function(xhr) {
+            console.log("An error occurred while saving the job:", xhr.responseText);
+        }
+    });
+}
+</script>
+@endsection
+migration ->
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up()
+{
+    Schema::table('job_applications', function (Blueprint $table) {
+        $table->text('cover_letter')->nullable();
+        $table->string('resume')->nullable();
+        $table->decimal('expected_salary', 10, 2)->nullable();
+    });
+}
+
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('job_applications', function (Blueprint $table) {
+            $table->dropColumn(['cover_letter', 'resume', 'expected_salary']);
+        });
+    }
+};

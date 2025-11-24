@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Your Sponsored Events</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Roboto,Arial,sans-serif;background:#fff;padding:18px;color:#333}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    h1{color:#008080;margin:0}
+    .btn{background:#008080;color:#fff;padding:8px 12px;border-radius:8px;text-decoration:none}
+    .card{border:1px solid #e7f4f4;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+    .muted{color:#666;font-size:.95rem}
+    .actions a{margin-right:8px;padding:6px 10px;border-radius:6px;color:#fff;text-decoration:none}
+    .manage{background:#20B2AA}.view{background:#4c6bff}.delete{background:#e63946}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>My Sponsor Events</h1>
+  <div>
+    <a href="{% url 'event_list' %}" class="btn">Back to Events</a>
+    <a href="{% url 'sponsor_create_event' %}" class="btn" style="margin-left:8px">Create Event</a>
+  </div>
+</header>
+
+{% if messages %}
+  {% for message in messages %}
+    <div style="padding:10px;border-radius:6px;margin-bottom:12px;background:#fdecea;color:#721c24;">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if created %}
+  <p class="muted">Events you <strong>created</strong>:</p>
+  {% for e in created %}
+    <div class="card">
+      <h3>{{ e.name }}</h3>
+      <p class="muted">{{ e.date }} — {{ e.location }} — Status: {{ e.status }}</p>
+      <div class="actions">
+        {% if e.status == 'APPROVED' and e.manager == request.user %}
+          <a href="{% url 'sponsor_manage_event' e.id %}" class="actions manage">Manage</a>
+        {% else %}
+          <span class="muted">Waiting for approval</span>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">You haven't created any events.</p>
+  {% endfor %}
+{% endif %}
+
+{% if managed %}
+  <hr/>
+  <p class="muted">Events you <strong>manage</strong>:</p>
+  {% for e in managed %}
+    <div class="card">
+      <h3>{{ e.name }}</h3>
+      <p class="muted">{{ e.date }} — {{ e.location }} — Status: {{ e.status }}</p>
+      <div class="actions">
+        <a href="{% url 'sponsor_manage_event' e.id %}" class="actions manage">Manage</a>
+        <a href="{% url 'event_participants' e.id %}" class="actions view">Participants</a>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">You do not manage any events yet.</p>
+  {% endfor %}
+{% endif %}
+
+</body>
+</html>

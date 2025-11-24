@@ -1,0 +1,274 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Sports Event Management</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --panel:#ffffff;
+      --muted:#6b7280;
+      --accent1-start:#06b6d4;
+      --accent1-end:#06a38c;
+      --success:#10b981;
+      --danger:#ef4444;
+      --radius:12px;
+      --container-padding:24px;
+      color-scheme: light;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+
+    body{
+      background:var(--bg);
+      min-height:100vh;
+      color:#0f1724;
+      display:flex;
+      gap:20px;
+    }
+
+    /* SIDEBAR */
+    .sidebar{
+      width:260px;
+      padding:22px;
+      background:linear-gradient(180deg, #ffffff, #fbfdff);
+      border-right:1px solid rgba(15,23,36,0.04);
+      height:100vh;
+      position:fixed;
+      left:0;top:0;
+      display:flex;flex-direction:column;gap:14px;
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand .logo-placeholder{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,var(--accent1-start),var(--accent1-end));color:#fff;font-weight:700}
+    .brand h1{font-size:1.05rem;font-weight:700;color:#0f1724}
+    .nav{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+    .nav a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+    .nav a.active{background:linear-gradient(90deg,rgba(6,182,212,0.12),rgba(6,163,140,0.12));color:#0f1724}
+    .badge{background:#0f1724;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;margin-left:auto}
+
+    /* MAIN AREA */
+    .main{
+      margin-left:300px;
+      padding:var(--container-padding);
+      width:calc(100% - 300px);
+      min-height:100vh;
+    }
+
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px
+    }
+    .search{flex:1;display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:10px;border-radius:12px;border:1px solid rgba(15,23,36,0.03)}
+    .search input{background:transparent;border:none;outline:none;color:inherit;font-weight:600}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .chip{background:#fff;padding:8px 12px;border-radius:999px;border:1px solid rgba(15,23,36,0.04);font-weight:600}
+
+    /* GRID STATS */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+    .stat{background:var(--panel);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,36,0.04);border:1px solid rgba(15,23,36,0.03)}
+    .stat .k{font-size:1.5rem;font-weight:700;color:#0f1724}
+    .stat small{color:var(--muted)}
+
+    /* TABLE */
+    .card{background:var(--panel);border-radius:12px;padding:16px;border:1px solid rgba(15,23,36,0.03);box-shadow:0 8px 20px rgba(15,23,36,0.03)}
+    table{width:100%;border-collapse:collapse;color:var(--muted);font-weight:600}
+    thead th{font-weight:700;padding:12px 10px;text-align:left;border-bottom:1px solid rgba(15,23,36,0.05);color:#0f1724}
+    tbody td{padding:12px;color:#374151;border-bottom:1px dashed rgba(15,23,36,0.02)}
+    tr:hover td{background:#f8fafc}
+
+    .btn{padding:8px 10px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .btn.view{background:transparent;border:1px solid rgba(15,23,36,0.06);color:#0f1724}
+    .btn.leader{background:linear-gradient(90deg,#6b5dd3,#9c27b0);color:white}
+    .btn.edit{background:linear-gradient(90deg,var(--accent1-start),var(--accent1-end));color:white}
+    .btn.delete{background:transparent;border:1px solid rgba(239,68,68,0.12);color:var(--danger)}
+
+    .tag-upcoming{background:#ecfdf5;padding:6px 8px;border-radius:999px;font-weight:700;color:var(--success)}
+    .muted{color:var(--muted);font-weight:600}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted)}
+
+    /* RESPONSIVE */
+    @media (max-width:980px){
+      .grid{grid-template-columns:repeat(2,1fr)}
+      .main{margin-left:80px;width:calc(100% - 80px);}
+      .sidebar{width:80px;padding:12px}
+      .brand h1{display:none}
+      .nav a span.label{display:none}
+    }
+    @media (max-width:680px){
+      .grid{grid-template-columns:1fr}
+      .main{margin-left:0;width:100%;padding:14px}
+      .sidebar{display:none}
+    }
+
+    .flex{display:flex;align-items:center}
+    .space{gap:10px}
+  </style>
+</head>
+
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-placeholder">SA</div>
+      <h1>Sports Admin</h1>
+    </div>
+
+    <nav class="nav">
+      <a href="{% url 'admin_dashboard' %}" class="active"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="{% url 'event_create' %}"><span>➕</span><span class="label">Add Event</span></a>
+      <a href="{% url 'pending_events' %}"><span>📬</span><span class="label">Sponsor Requests</span>
+        {% if pending_count and pending_count > 0 %}
+        <span class="badge">{{ pending_count }}</span>
+        {% endif %}
+      </a>
+
+      <a href="{% url 'logout' %}"><span>🚪</span><span class="label">Logout</span></a>
+    </nav>
+
+    <div style="margin-top:auto;color:var(--muted);font-size:0.95rem">
+      Logged in as <br>
+      <strong style="color:#0f1724">Admin</strong>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.7"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input type="search" placeholder="Search events, participants or teams..." aria-label="search">
+      </div>
+
+      <div class="top-actions">
+        <div class="chip">📅 {{ upcoming_events_count }} upcoming</div>
+        <div class="chip">👥 {{ participants_count }} participants</div>
+        <div class="chip">⚙️</div>
+      </div>
+    </div>
+
+    <section class="grid">
+      <div class="stat card">
+        <small>Total Events</small>
+        <div class="k">{{ events.count }}</div>
+      </div>
+
+      <div class="stat card">
+        <small>Total Participants</small>
+        <div class="k">{{ participants_count }}</div>
+      </div>
+
+      <div class="stat card">
+        <small>Upcoming Events</small>
+        <div class="k">{{ upcoming_events_count }}</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:12px">All Events</h2>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Date</th>
+              <th>Location</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in events %}
+            <tr>
+              <td style="font-weight:700;color:#0f1724">{{ event.name }}</td>
+              <td>{{ event.date }}</td>
+              <td>
+                <div>{{ event.location }}</div>
+                {% if event.is_upcoming %}
+                <div class="tag-upcoming" style="display:inline-block;margin-top:6px">Upcoming</div>
+                {% endif %}
+              </td>
+              <td class="flex" style="gap:8px">
+                <a href="{% url 'event_participants' event.id %}" class="btn view">View</a>
+                <a href="{% url 'leaderboard' event.id %}" class="btn leader">Leaderboard</a>
+                <a href="{% url 'event_update' event.pk %}" class="btn edit">Edit</a>
+                <a href="{% url 'event_delete' event.pk %}" class="btn delete">Delete</a>
+
+                <form method="post" action="{% url 'send_schedule_for_event' event.id %}" style="display:inline;" onsubmit="return confirmSend(event, '{{ event.name }}')">
+                  {% csrf_token %}
+                  <button type="submit" class="btn" style="background:transparent;border:1px solid rgba(15,23,36,0.06);color:#0f1724;padding:8px 10px;border-radius:10px">✉️ Send</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" style="text-align:center;padding:20px;color:var(--muted)">No events found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section style="margin-top:18px" class="card">
+      <h2 style="margin-bottom:12px">All Participants</h2>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Team Name</th>
+              <th>Event</th>
+              <th>User</th>
+              <th>Semester</th>
+              <th>Course</th>
+              <th>Registered At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for participant in participants %}
+            <tr>
+              <td style="font-weight:700;color:#0f1724">{{ participant.team_name }}</td>
+              <td>{{ participant.event.name }}</td>
+              <td>{{ participant.user.username }}</td>
+              <td>{{ participant.semester }}</td>
+              <td>{{ participant.course }}</td>
+              <td>{{ participant.registered_at }}</td>
+              <td class="flex" style="gap:8px">
+                <a href="{% url 'participant_update' participant.pk %}" class="btn edit">Edit</a>
+                <a href="{% url 'participant_delete' participant.pk %}" class="btn delete">Delete</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" style="text-align:center;padding:20px;color:var(--muted)">No participants found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      &copy; {{ year }} Sports Event Management — Built with ❤️
+    </footer>
+  </main>
+
+  <script>
+    function confirmSend(e, name){
+      const ok = confirm('Send schedule email to all participants of "' + name + '"?');
+      if(!ok){
+        e.preventDefault();
+        return false;
+      }
+      return true;
+    }
+  </script>
+</body>
+
+</html>

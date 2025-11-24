@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register | Sports Event Management</title>
+
+  <style>
+    /* ====== GLOBAL STYLING ====== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Poppins", "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #00bfa6, #00796b);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ====== CONTAINER ====== */
+    .register-container {
+      background: #ffffff;
+      padding: 45px 40px;
+      border-radius: 16px;
+      width: 400px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .register-container h2 {
+      font-size: 1.9rem;
+      margin-bottom: 25px;
+      color: #00796b;
+      letter-spacing: 0.5px;
+    }
+
+    /* ====== FORM ELEMENTS ====== */
+    .form-group {
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .form-control,
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus,
+    input:focus {
+      border-color: #00bfa6;
+      box-shadow: 0 0 6px rgba(0, 191, 166, 0.4);
+      outline: none;
+    }
+
+    /* ====== BUTTON ====== */
+    .btn {
+      background: linear-gradient(135deg, #00796b, #00bfa6);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      width: 100%;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, #00bfa6, #00796b);
+      transform: translateY(-2px);
+    }
+
+    /* ====== LINK ====== */
+    .login-link {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .login-link a {
+      color: #00796b;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .login-link a:hover {
+      text-decoration: underline;
+    }
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width: 420px) {
+      .register-container {
+        width: 90%;
+        padding: 35px 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="register-container">
+    <h2>Create Your Account</h2> 
+
+    <form method="POST">
+  {% csrf_token %}
+
+  {% if form.errors %}
+    <div style="background:#ffe1e1;color:#a10000;padding:12px;border-radius:8px;margin-bottom:18px;">
+      <strong>Please fix the errors below:</strong>
+    </div>
+  {% endif %}
+
+  <div class="form-group">
+      {{ form.username.label_tag }}
+      {{ form.username }}
+      {% if form.username.errors %}
+        <p style="color:red;font-size:0.85rem;margin-top:4px;">
+          {{ form.username.errors.0 }}
+        </p>
+      {% endif %}
+  </div>
+
+  <div class="form-group">
+      {{ form.email.label_tag }}
+      {{ form.email }}
+      {% if form.email.errors %}
+        <p style="color:red;font-size:0.85rem;margin-top:4px;">
+          {{ form.email.errors.0 }}
+        </p>
+      {% endif %}
+  </div>
+
+  <div class="form-group">
+      {{ form.password1.label_tag }}
+      {{ form.password1 }}
+      {% if form.password1.errors %}
+        <p style="color:red;font-size:0.85rem;margin-top:4px;">
+          {{ form.password1.errors.0 }}
+        </p>
+      {% endif %}
+  </div>
+
+  <div class="form-group">
+      {{ form.password2.label_tag }}
+      {{ form.password2 }}
+      {% if form.password2.errors %}
+        <p style="color:red;font-size:0.85rem;margin-top:4px;">
+          {{ form.password2.errors.0 }}
+        </p>
+      {% endif %}
+  </div>
+
+  <div class="form-group">
+      {{ form.is_sponsor }} {{ form.is_sponsor.label }}
+      {% if form.is_sponsor.errors %}
+        <p style="color:red;font-size:0.85rem;margin-top:4px;">
+          {{ form.is_sponsor.errors.0 }}
+        </p>
+      {% endif %}
+  </div>
+
+  <button type="submit" class="btn">Register</button>
+</form>
+
+
+    <p class="login-link">
+      Already have an account? <a href="{% url 'login' %}">Login here</a>
+    </p>
+  </div>
+</body>
+
+</html>

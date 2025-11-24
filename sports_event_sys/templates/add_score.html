@@ -1,0 +1,194 @@
+<div class="score-page">
+  <div class="form-card">
+    <div class="form-header">
+      <div class="event-info">
+        
+        <div>
+          <div class="small-muted">Add score for</div>
+          <div class="who">
+            <strong>{{ participant.user.username }}</strong>
+            <span class="dot">•</span>
+            <span class="event-name">{{ participant.event.name }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="mini-actions">
+        <a href="{% url 'event_participants' participant.event.id %}" class="link-btn">Back to participants</a>
+      </div>
+    </div>
+
+    <form method="post" class="score-form" novalidate>
+      {% csrf_token %}
+      <div class="fields">
+        {{ form.as_p }}
+        <!-- if you prefer manual control, replace the above with explicit fields like:
+        <div class="field">
+          <label for="id_score">Score</label>
+          <input id="id_score" name="score" type="number" required>
+        </div>
+        -->
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn save">💾 Save</button>
+        <a href="{% url 'event_participants' participant.event.id %}" class="btn cancel">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+/* Page layout */
+.score-page {
+  background: linear-gradient(180deg, #fbfcff 0%, #f7f9fb 100%);
+  padding: 28px 18px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Card */
+.form-card {
+  width: 100%;
+  max-width: 720px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(12, 30, 50, 0.06);
+  border: 1px solid rgba(12,30,50,0.04);
+  overflow: hidden;
+}
+
+/* Header with avatar + title */
+.form-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 22px;
+  border-bottom:1px solid rgba(12,30,50,0.04);
+  gap:12px;
+}
+
+.event-info {
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+
+.event-avatar {
+  width:64px;
+  height:64px;
+  border-radius:10px;
+  object-fit:cover;
+  border:1px solid rgba(12,30,50,0.04);
+  box-shadow: 0 6px 18px rgba(2,6,23,0.04);
+}
+
+.small-muted {
+  color:#6b7280;
+  font-size:0.90rem;
+  margin-bottom:2px;
+}
+
+.who { display:flex; align-items:center; gap:8px; font-size:1.05rem; color:#0f1724; font-weight:700; }
+.dot { color: #c7d2fe; margin:0 6px; font-weight:900; }
+.event-name { font-weight:600; color:#334155; font-size:0.98rem; }
+
+/* Header action link */
+.link-btn {
+  background:transparent;
+  color:#0f1724;
+  border:1px solid rgba(12,30,50,0.06);
+  padding:8px 12px;
+  border-radius:10px;
+  text-decoration:none;
+  font-weight:700;
+}
+.link-btn:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(2,6,23,0.04); }
+
+/* Form body */
+.score-form {
+  padding:20px 24px 26px;
+}
+
+.fields {
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+/* Style form.as_p output (p element block) */
+.score-form p { margin:0; }
+
+/* If form.as_p outputs label + widget, these rules improve look */
+.score-form label {
+  display:block;
+  font-weight:700;
+  color:#0f1724;
+  margin-bottom:8px;
+  font-size:0.95rem;
+}
+.score-form input[type="text"],
+.score-form input[type="number"],
+.score-form select,
+.score-form textarea {
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid #e6eef5;
+  background:#fbfdff;
+  font-size:0.98rem;
+  color:#0f1724;
+  transition:box-shadow .15s ease, border-color .15s ease, transform .05s;
+}
+.score-form input:focus,
+.score-form select:focus,
+.score-form textarea:focus {
+  outline:none;
+  border-color: #2a5298;
+  box-shadow:0 6px 20px rgba(42,82,152,0.07);
+}
+
+/* Validation states (if Django provides errors) */
+.score-form .errorlist { color:#b91c1c; margin-top:6px; font-weight:700; font-size:0.9rem; }
+
+/* Actions row */
+.form-actions {
+  display:flex;
+  gap:12px;
+  margin-top:18px;
+  justify-content:space-between;
+  align-items:center;
+}
+.form-actions .btn {
+  padding:10px 14px;
+  border-radius:10px;
+  font-weight:800;
+  border:none;
+  cursor:pointer;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.form-actions .save {
+  background: linear-gradient(90deg,#2a5298,#1e3c72);
+  color:#fff;
+  box-shadow:0 8px 24px rgba(30,60,114,0.12);
+}
+.form-actions .save:hover { transform:translateY(-3px); }
+.form-actions .cancel {
+  background:transparent;
+  color:#334155;
+  border:1px solid rgba(12,30,50,0.06);
+  padding:10px 14px;
+  border-radius:10px;
+}
+.form-actions .cancel:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(2,6,23,0.04); }
+
+/* Responsive */
+@media (max-width:720px) {
+  .form-card { border-radius:12px; }
+  .event-avatar { width:56px; height:56px }
+  .form-actions { flex-direction:column-reverse; gap:10px; align-items:stretch; }
+  .form-actions .save, .form-actions .cancel { width:100% }
+}
+</style>

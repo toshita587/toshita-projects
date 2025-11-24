@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Event (Sponsor)</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: #ffffff;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        h2 {
+            color: teal;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            background: #fff;
+            padding: 25px;
+            margin: auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 128, 128, 0.2);
+            border: 1px solid #e0e0e0;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            color: #006666;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            border-radius: 8px;
+            border: 1px solid teal;
+            font-size: 1rem;
+        }
+
+        button {
+            background: linear-gradient(135deg, #008080, #20B2AA);
+            color: #fff;
+            padding: 10px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #20B2AA, #008080);
+        }
+
+        .error-box {
+            background: #fdecea;
+            color: #c0392b;
+            border: 1px solid #f5b7b1;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+        }
+
+        .field-error {
+            color: #c0392b;
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        a.back-btn {
+            text-decoration: none;
+            color: teal;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<a href="{% url 'event_list' %}" class="back-btn">← Back to Events</a>
+<h2>Create Event (Sponsor)</h2>
+
+<div class="container">
+
+    <!-- GLOBAL FORM MESSAGES -->
+    {% if form.non_field_errors %}
+    <div class="error-box">
+        {% for error in form.non_field_errors %}
+            {{ error }} <br>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- FIELD ERRORS -->
+        {% for field in form %}
+            <label>{{ field.label }}</label>
+            {{ field }}
+
+            {% if field.errors %}
+            <div class="field-error">
+                {% for error in field.errors %}
+                    {{ error }} <br>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endfor %}
+
+        <p style="color: teal; font-weight:bold; margin-top:15px;">
+            💡 Payment will be done offline after meeting with the college committee.
+        </p>
+
+        <button type="submit">Submit for Approval</button>
+    </form>
+</div>
+
+</body>
+</html>

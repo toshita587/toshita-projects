@@ -1,0 +1,241 @@
+ Steps to Build Sports Event Management System (Using Django)
+🔹 Step 1: Set Up Your Django Project
+Open Command Prompt / Terminal
+
+Create a project folder:
+
+bash
+Copy
+Edit
+mkdir sports_event_project
+cd sports_event_project
+Create a virtual environment (optional but recommended):
+
+bash
+Copy
+Edit
+python -m venv venv
+venv\Scripts\activate  # Windows
+Install Django:
+
+bash
+Copy
+Edit
+pip install django
+Start a new Django project:
+
+bash
+Copy
+Edit
+django-admin startproject sports_event .
+🔹 Step 2: Create Django App
+Create an app for your project:
+
+bash
+Copy
+Edit
+python manage.py startapp event_app
+Add event_app to INSTALLED_APPS in sports_event/settings.py.
+
+🔹 Step 3: Create Models (Database Tables)
+In event_app/models.py, define these models:
+
+python
+Copy
+Edit
+from django.db import models
+from django.contrib.auth.models import User
+
+class SportEvent(models.Model):
+    name = models.CharField(max_length=100)
+    description = models.TextField()
+    date = models.DateField()
+    venue = models.CharField(max_length=100)
+
+class Registration(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    event = models.ForeignKey(SportEvent, on_delete=models.CASCADE)
+    team_name = models.CharField(max_length=100)
+
+class Result(models.Model):
+    event = models.ForeignKey(SportEvent, on_delete=models.CASCADE)
+    winner = models.CharField(max_length=100)
+    runner_up = models.CharField(max_length=100)
+🔹 Step 4: Apply Migrations and Create Superuser
+Run migrations:
+
+bash
+Copy
+Edit
+python manage.py makemigrations
+python manage.py migrate
+Create superuser:
+
+bash
+Copy
+Edit
+python manage.py createsuperuser
+🔹 Step 5: Register Models in Admin Panel
+In event_app/admin.py:
+
+python
+Copy
+Edit
+from .models import SportEvent, Registration, Result
+admin.site.register(SportEvent)
+admin.site.register(Registration)
+admin.site.register(Result)
+🔹 Step 6: Create Views (event_app/views.py)
+python
+Copy
+Edit
+from django.shortcuts import render, redirect
+from .models import SportEvent, Registration, Result
+from django.contrib.auth.decorators import login_required
+
+def home(request):
+    events = SportEvent.objects.all()
+    return render(request, 'home.html', {'events': events})
+
+@login_required
+def register_event(request, event_id):
+    event = SportEvent.objects.get(id=event_id)
+    if request.method == 'POST':
+        team_name = request.POST['team_name']
+        Registration.objects.create(user=request.user, event=event, team_name=team_name)
+        return redirect('home')
+    return render(request, 'register_event.html', {'event': event})
+
+def view_results(request):
+    results = Result.objects.all()
+    return render(request, 'result.html', {'results': results})
+🔹 Step 7: Configure URLs
+In event_app/urls.py:
+python
+Copy
+Edit
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('register/<int:event_id>/', views.register_event, name='register_event'),
+    path('results/', views.view_results, name='results'),
+]
+In sports_event/urls.py:
+python
+Copy
+Edit
+from django.contrib import admin
+from django.urls import path, include
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include('event_app.urls')),
+    path('accounts/', include('django.contrib.auth.urls')),  # for login/logout
+]
+🔹 Step 8: Create Templates
+In event_app/templates/, create:
+
+base.html
+html
+Copy
+Edit
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sports Event</title>
+</head>
+<body>
+  <h1>Sports Event Management</h1>
+  <nav>
+    <a href="{% url 'home' %}">Home</a> |
+    <a href="{% url 'results' %}">Results</a> |
+    {% if user.is_authenticated %}
+      Welcome, {{ user.username }} | <a href="/accounts/logout/">Logout</a>
+    {% else %}
+      <a href="/accounts/login/">Login</a>
+    {% endif %}
+  </nav>
+  <hr>
+  {% block content %}{% endblock %}
+</body>
+</html>
+home.html
+html
+Copy
+Edit
+{% extends 'base.html' %}
+{% block content %}
+<h2>Upcoming Events</h2>
+<ul>
+  {% for event in events %}
+    <li>{{ event.name }} - {{ event.date }} at {{ event.venue }}
+      <a href="{% url 'register_event' event.id %}">Register</a>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}
+register_event.html
+html
+Copy
+Edit
+{% extends 'base.html' %}
+{% block content %}
+<h2>Register for {{ event.name }}</h2>
+<form method="POST">
+  {% csrf_token %}
+  <label>Team Name:</label>
+  <input type="text" name="team_name" required>
+  <button type="submit">Submit</button>
+</form>
+{% endblock %}
+result.html
+html
+Copy
+Edit
+{% extends 'base.html' %}
+{% block content %}
+<h2>Match Results</h2>
+<ul>
+  {% for r in results %}
+    <li>{{ r.event.name }}: Winner - {{ r.winner }}, Runner Up - {{ r.runner_up }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}
+🔹 Step 9: Run the Project
+bash
+Copy
+Edit
+python manage.py runserver
+Open your browser and go to:
+
+cpp
+Copy
+Edit
+http://127.0.0.1:8000/
+🔹 Step 10: Test Functionality
+Login as admin → Create events and results via admin panel.
+
+Login as student → Register for events, view results.
+
+✅ Optional (Add-on Ideas)
+Event Poster upload
+
+Live leaderboard or scoreboard
+
+Certificate download after event
+
+Email notification after registration
+
+Would you like a PDF guide or ready-to-run ZIP file of this project? I can prepare that too.
+
+
+
+
+
+
+
+
+
+Ask ChatGPT

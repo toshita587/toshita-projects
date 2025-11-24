@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sports Events — {{ user.username }}</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --paper:#ffffff;
+      --ink:#24303a;
+      --muted:#6b7280;
+      --teal:#008080;
+      --teal-2:#20B2AA;
+      --card:#ffffff;
+      --glass: rgba(15,23,42,0.03);
+      --max-width:1150px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: 'Roboto', Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color:var(--ink);
+      background: var(--paper);
+      padding:24px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+    }
+
+    .container{ width:100%; max-width:var(--max-width); }
+
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:20px;
+      border-bottom:2px solid var(--teal);
+      padding-bottom:18px;
+    }
+
+    h1{ color:var(--teal); margin:0; font-size:1.5rem; }
+    .welcome-message{ font-size:1.05rem; color:#555; display:flex; gap:10px; align-items:center; margin:0; }
+
+    .logout, .create-btn {
+      text-decoration:none;
+      background:linear-gradient(135deg,var(--teal),var(--teal-2));
+      color:#fff;
+      padding:8px 14px;
+      border-radius:6px;
+      font-weight:700;
+    }
+    .create-btn:hover, .logout:hover { transform:translateY(-2px) }
+
+    .search { border:1px solid var(--teal); padding:8px 10px; border-radius:6px; min-width:260px; }
+    .search input{ border:none; outline:none; background:transparent; font-weight:600 }
+
+    /* grid */
+    .grid{ display:grid; grid-template-columns: 1fr 360px; gap:22px; align-items:start; }
+
+    /* card look */
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:18px;
+      box-shadow:0 6px 20px rgba(2,6,23,0.04);
+      border:1px solid var(--glass);
+    }
+
+    /* === EVENT CARD (matched to your old design) === */
+    .event-list {
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap:20px;
+    }
+
+    .event-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 15px rgba(0, 128, 128, 0.1);
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      min-height: 400px;     /* <- MATCHED: large card height */
+      justify-content: space-between;
+    }
+
+    .event-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0, 128, 128, 0.2);
+    }
+
+    .event-card .card-content { flex-grow:1 }
+    .event-card h3 { margin:0 0 10px 0; color:var(--teal); font-size:1.05rem; }
+    .event-card p { margin:4px 0; color:#333 }
+
+    /* poster as in your old design */
+    .poster {
+      margin: 10px 0;
+      max-width: 100%;
+      max-height: 150px;   /* <- MATCHED poster height */
+      object-fit: cover;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 128, 128, 0.1);
+      display:block;
+    }
+
+    .btn-primary{
+      background: linear-gradient(135deg,var(--teal),var(--teal-2));
+      color:#fff;
+      padding:10px 16px;
+      border-radius:8px;
+      text-decoration:none;
+      font-weight:800;
+    }
+    .edit-btn{ background:#20B2AA; color:#fff; padding:8px 12px; border-radius:8px; text-decoration:none; font-weight:700; }
+
+    .badge { padding:4px 8px; border-radius:12px; font-size:0.9rem; }
+    .upcoming{ background:var(--teal); color:#fff }
+    .ongoing{ background:#ff9800; color:#fff }
+    .completed{ background:#43a047; color:#fff }
+
+    /* certificates / side column */
+    aside .card { margin-bottom:16px }
+
+    /* responsive */
+    @media (max-width:1000px){
+      .grid{ grid-template-columns: 1fr; }
+      .search{ min-width:160px }
+    }
+    @media (max-width:560px){
+      .search{ display:none }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Sports Events</h1>
+        <p class="welcome-message">Welcome, <strong>{{ user.username }}</strong></p>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="search" role="search">
+          <input name="q" type="text" value="{{ q }}" placeholder="Search events by name or location...">
+        </div>
+        <a href="{% url 'profile_update' %}" class="create-btn">Update Profile</a>
+        <a href="{% url 'index' %}" class="create-btn">Home</a>
+        <a href="{% url 'logout' %}" class="create-btn">Logout</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main>
+        <section class="card">
+          <h2 style="margin:0 0 8px 0; color:var(--teal)">📅 All Events</h2>
+          <p style="color:var(--muted); margin:0 0 16px 0">Browse upcoming and past events.</p>
+
+          <div class="event-list" id="eventList">
+            {% for event in events %}
+            <div class="event-card" aria-labelledby="event-{{ event.id }}">
+              <div class="card-content">
+                <h3 id="event-{{ event.id }}">{{ event.name }}</h3>
+
+                {% if event.poster %}
+                <!-- using original approach (no container) to match old layout exactly -->
+                <img src="{{ event.poster.url|default:'/mnt/data/a2b5b7e7-4a0b-4462-b103-f5d6ce650c60.png' }}" alt="Poster" class="poster">
+                {% endif %}
+
+                <p><strong>Date:</strong> {{ event.date }}</p>
+                <p><strong>Time:</strong> {{ event.time }}</p>
+                <p><strong>Location:</strong> {{ event.location }}</p>
+
+                <p style="margin-top:8px">
+                  <strong>Status:</strong>
+                  {% if event.date > today %}
+                    <span class="badge upcoming">Upcoming</span>
+                  {% elif event.date == today %}
+                    <span class="badge ongoing">Ongoing</span>
+                  {% else %}
+                    <span class="badge completed">Completed</span>
+                  {% endif %}
+                </p>
+              </div>
+
+              <div style="display:flex;gap:10px;justify-content:center;align-items:center">
+                <a href="{% url 'participate' event.id %}" class="btn-primary">Participate</a>
+                {% if event.has_scores %}
+                <a href="{% url 'leaderboard' event.id %}" class="edit-btn">🏆 Leaderboard</a>
+                {% endif %}
+              </div>
+            </div>
+            {% empty %}
+            <p class="card" style="text-align:center">No events found.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </main>
+
+      <aside>
+        <div class="card">
+          <h3 style="margin-top:0; color:var(--teal)">🏆 Certificates</h3>
+          {% if my_certificates %}
+            {% for c in my_certificates %}
+              <div style="margin-bottom:12px">
+                <strong>{{ c.title }}</strong>
+                <div style="color:var(--muted)">Issued: {{ c.issued_at|date:"F j, Y" }}</div>
+                <a href="{{ c.file.url }}" style="display:inline-block;margin-top:8px;padding:8px 12px;background:var(--teal);color:#fff;border-radius:6px;text-decoration:none;font-weight:700">⬇ Download</a>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p style="color:var(--muted)">You don’t have any certificates yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0; color:var(--teal)">Sponsor Tools</h3>
+          {% if is_sponsor %}
+            <a href="{% url 'sponsor_create_event' %}" style="display:inline-block;margin-top:8px;padding:8px 12px;background:var(--teal);color:#fff;border-radius:6px;text-decoration:none;font-weight:700">➕ Create Event</a>
+            <a href="{% url 'sponsor_event_list' %}" style="display:inline-block;margin-top:8px;padding:8px 12px;background:#eee;color:var(--teal);border-radius:6px;text-decoration:none;font-weight:700">📋 My Sponsored Events</a>
+          {% else %}
+            <p style="color:var(--muted)">Become a sponsor to access more tools.</p>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+
+    <footer style="text-align:center;margin-top:18px;color:var(--muted)">
+      &copy; {{ year }} Sports Event Management — Crafted professionally
+    </footer>
+  </div>
+
+  <script>
+    // client-side filter
+    (function(){
+      const input = document.querySelector('input[name="q"]');
+      const cards = document.querySelectorAll('#eventList .event-card');
+      if (input) {
+        input.addEventListener('input', function () {
+          const term = this.value.trim().toLowerCase();
+          cards.forEach(card => {
+            card.style.display = card.innerText.toLowerCase().includes(term) ? "" : "none";
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

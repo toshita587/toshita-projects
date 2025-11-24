@@ -1,0 +1,9 @@
+	Welcome to Mini Store
+Bill No: 8959
+Customer Name: toshita
+Phone No: 9783165851
+=================================
+Total Amount: Rs. 215.0
+
+=================================
+

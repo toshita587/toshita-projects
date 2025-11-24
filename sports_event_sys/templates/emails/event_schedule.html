@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: Arial; line-height: 1.6;">
+    <h2>Hello {{ participant.user.get_full_name|default:participant.user.username }},</h2>
+
+    <p>Here are your event schedule details:</p>
+
+    <h3>{{ event.name }}</h3>
+    <p><strong>Date:</strong> {{ event.date }}</p>
+    <p><strong>Time:</strong> {{ event.time|default:"To be announced" }}</p>
+    <p><strong>Venue:</strong> {{ event.location }}</p>
+
+    {% if participant.team_name %}
+        <p><strong>Team Name:</strong> {{ participant.team_name }}</p>
+        <p><strong>Team Members:</strong> {{ participant.team_members|default:"N/A" }}</p>
+    {% endif %}
+
+    {% if manager %}
+        <p><strong>Event Manager:</strong> {{ manager.get_full_name|default:manager.username }}</p>
+    {% endif %}
+
+    <p>You can also view the event here:</p>
+    <a href="{{ event_url }}" style="color: #008080;">View Event</a>
+
+    <p style="margin-top: 20px;">Best regards,<br>Sports Committee</p>
+</body>
+</html>

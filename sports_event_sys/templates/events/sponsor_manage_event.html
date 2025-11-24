@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Manage {{ event.name }}</title>
+    <style>
+        :root{--teal:#008080;--teal-700:#0b7b7b;--muted:#6b7280;--card:#fff;--shadow:0 8px 30px rgba(13,35,31,0.06)}
+        *{box-sizing:border-box}
+        body{margin:0;font-family:Inter, Roboto, Arial, sans-serif;background:linear-gradient(180deg,#f7fbfb,#fff);color:#0f172a;padding:22px}
+        .container{max-width:1100px;margin:0 auto}
+        .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+        .title h1{margin:0;font-size:1.6rem;color:var(--teal-700)}
+        .subtitle{font-size:0.95rem;color:var(--muted);margin-top:6px}
+        .actions{display:flex;gap:10px;align-items:center}
+        .btn{display:inline-flex;gap:8px;align-items:center;background:var(--teal);color:#fff;padding:8px 12px;border-radius:8px;border:none;font-weight:600;text-decoration:none;cursor:pointer;box-shadow:var(--shadow)}
+        .btn.ghost{background:#fff;color:var(--teal);border:1px solid #e6f4f4}
+        .btn.small{padding:6px 10px;font-size:.95rem}
+        .layout{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+        @media(max-width:900px){.layout{grid-template-columns:1fr}}
+        .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:var(--shadow);border:1px solid #f0f6f6}
+        form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        form .row.full{grid-template-columns:1fr}
+        label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:6px}
+        input[type="text"],input[type="date"],input[type="time"],textarea,select,input[type="file"]{width:100%;padding:10px;border-radius:8px;border:1px solid #e6f6f6;background:#fbffff;font-size:.95rem}
+        textarea{min-height:110px;resize:vertical}
+        .form-foot{display:flex;gap:10px;align-items:center;margin-top:12px}
+        .poster{width:100%;height:220px;object-fit:cover;border-radius:8px;border:1px solid #eef7f7;background:linear-gradient(180deg,#f0fbfb,#fff)}
+        table{width:100%;border-collapse:collapse;margin-top:10px}
+        th,td{padding:10px;border-bottom:1px solid #f3f6f6;text-align:left;font-size:.95rem}
+        th{color:var(--muted);font-weight:600;background:#fbffff}
+        .empty{color:var(--muted);padding:12px;text-align:center}
+        .small-muted{font-size:.85rem;color:var(--muted)}
+        .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#e8f7f7;color:var(--teal-700);font-weight:700}
+        .controls{display:flex;gap:8px;flex-wrap:wrap}
+    </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title">
+        <h1>Manage Event — {{ event.name }}</h1>
+        <div class="subtitle">
+          Date: <strong>{{ event.date }}</strong> • Venue: <strong>{{ event.location }}</strong>
+          &nbsp; • Status: <span class="badge">{{ event.status }}</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a href="{% url 'sponsor_event_list' %}" class="btn ghost">← Back to My Events</a>
+        <a href="{% url 'event_participants' event.id %}" class="btn small">All Participants</a>
+
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <button name="download_csv" class="btn small">⬇ Export CSV</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- left: edit form + participants -->
+      <div class="form-area">
+        <div class="card">
+          <h3>Edit Event Details</h3>
+
+          {% if messages %}
+            {% for m in messages %}
+              <div style="margin:12px 0;padding:10px;border-radius:8px;background:#eaf8f7;color:#0b6e66">
+                {{ m }}
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row">
+              <div>
+                <label for="id_name">Event name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                  <div class="small-muted">{{ form.name.errors }}</div>
+                {% endif %}
+              </div>
+
+              <div>
+                <label for="id_sponsor_package">Sponsorship package</label>
+                {{ form.sponsor_package }}
+                {% if form.sponsor_package.errors %}
+                  <div class="small-muted">{{ form.sponsor_package.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="id_date">Date</label>
+                {{ form.date }}
+                {% if form.date.errors %}
+                  <div class="small-muted">{{ form.date.errors }}</div>
+                {% endif %}
+              </div>
+              <div>
+                <label for="id_time">Time</label>
+                {{ form.time }}
+                {% if form.time.errors %}
+                  <div class="small-muted">{{ form.time.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row full">
+              <div>
+                <label for="id_location">Location / Venue</label>
+                {{ form.location }}
+                {% if form.location.errors %}
+                  <div class="small-muted">{{ form.location.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row full">
+              <div>
+                <label for="id_description">Description</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                  <div class="small-muted">{{ form.description.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row">
+              <div>
+                <label for="id_poster">Poster (replace)</label>
+                {{ form.poster }}
+                {% if form.poster.errors %}
+                  <div class="small-muted">{{ form.poster.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div style="margin-top:8px">
+              <label>&nbsp;</label>
+              <div class="small-muted">Current poster preview</div>
+              {% if event.poster %}
+                <img class="poster" src="{{ event.poster.url }}" alt="poster preview">
+              {% else %}
+                <!-- Development fallback: local sample image (only works on your local machine) -->
+                <img class="poster" src="/mnt/data/70d0a55a-8fb6-4c5b-aff8-2ad7d861c374.png" alt="poster preview">
+              {% endif %}
+            </div>
+
+            <div class="form-foot">
+              <div class="controls">
+                <button name="save_event" type="submit" class="btn">Save changes</button>
+                <a href="{% url 'event_list' %}" class="btn ghost">View Public Listing</a>
+              </div>
+              <div style="margin-left:auto" class="small-muted">
+                Last updated: {{ event.updated_at|default:"-" }}
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Participants <span class="small-muted">({{ participants.count }})</span></h3>
+
+          {% if participants %}
+            <table>
+              <thead>
+                <tr><th>User</th><th>Team</th><th>Semester</th><th>Course</th><th>Registered</th></tr>
+              </thead>
+              <tbody>
+                {% for p in participants %}
+                  <tr>
+                    <td>{{ p.user.get_full_name|default:p.user.username }}</td>
+                    <td>{{ p.team_name }}</td>
+                    <td>{{ p.semester }}</td>
+                    <td>{{ p.course }}</td>
+                    <td>{{ p.registered_at|date:"M d, Y H:i" }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <button name="send_schedule" class="btn">✉️ Send Schedule</button>
+              </form>
+
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <button name="download_csv" class="btn">⬇ Download CSV</button>
+              </form>
+            </div>
+          {% else %}
+            <div class="empty">No participants registered yet.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- right: summary card -->
+      <aside>
+        <div class="card summary">
+          <h3 style="margin-top:0">{{ event.name }}</h3>
+          <div class="meta">{{ event.date }} • {{ event.time|default:"TBD" }}</div>
+          <div class="meta">{{ event.location }}</div>
+          <p class="small-muted" style="margin-top:12px">{{ event.description|truncatechars:200 }}</p>
+
+          <div style="margin-top:14px">
+            <strong class="small-muted">Manager</strong>
+            <div>{{ event.manager.get_full_name|default:event.manager.username }}</div>
+          </div>
+
+          <div style="margin-top:16px">
+            <strong class="small-muted">Package</strong>
+            <div>{{ event.sponsor_package|default:"N/A" }}</div>
+          </div>
+
+          <div style="margin-top:16px">
+            <strong class="small-muted">Poster</strong>
+            {% if event.poster %}
+              <img class="poster" src="{{ event.poster.url }}" alt="poster preview">
+            {% else %}
+              <p class="small-muted">No poster uploaded yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

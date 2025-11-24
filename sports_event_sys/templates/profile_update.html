@@ -1,0 +1,24 @@
+<!-- templates/profile_update.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Update Profile</title>
+  <style>
+    .form-box{max-width:460px;margin:40px auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.08);}
+    label{font-weight:600;}
+    input{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:6px 0 14px;}
+    button{width:100%;padding:12px;background:#1e3c72;color:#fff;border:none;border-radius:8px;font-weight:700;}
+  </style>
+</head>
+<body style="background:#f5f7fa;">
+  <div class="form-box">
+    <h2>Update Profile</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save</button>
+    </form>
+  </div>
+</body>
+</html>

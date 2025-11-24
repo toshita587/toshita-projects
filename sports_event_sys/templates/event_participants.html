@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Participants — {{ event.name }}</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #1e3c72;
+      --accent-dark: #162a4f;
+      --success: #10b981;
+      --radius: 12px;
+      --table-border: rgba(15,23,42,0.06);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      background: var(--bg);
+      color: #0f1724;
+      padding: 28px;
+    }
+
+    .wrap{
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    h2.title{
+      text-align:center;
+      color:var(--accent-dark);
+      margin: 0 0 18px 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .top-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .top-right{display:flex;gap:12px;align-items:center}
+
+    .card{
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--table-border);
+      box-shadow: 0 10px 30px rgba(10,15,30,0.04);
+    }
+
+    .actions .btn{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:10px;
+      background: linear-gradient(90deg,var(--accent),#2563eb);
+      color:#fff;
+      text-decoration:none;
+      font-weight:700;
+      border: none;
+      cursor:pointer;
+      transition: transform .14s ease, box-shadow .14s ease;
+    }
+    .actions .btn:hover{ transform:translateY(-3px); box-shadow:0 8px 20px rgba(37,99,235,0.12); }
+
+    .table-container{
+      overflow-x:auto;
+      margin-top:12px;
+    }
+
+    table.participants-table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:700px;
+      border-radius:10px;
+      overflow:hidden;
+      background:var(--card);
+    }
+
+    thead th{
+      text-align:left;
+      padding:14px 16px;
+      background: linear-gradient(180deg, rgba(30,60,114,0.06), rgba(30,60,114,0.02));
+      color: var(--accent-dark);
+      font-weight:700;
+      border-bottom:1px solid var(--table-border);
+    }
+
+    tbody td{
+      padding:12px 16px;
+      border-bottom:1px dashed rgba(15,23,42,0.03);
+      color:#334155;
+      font-weight:600;
+      vertical-align:middle;
+    }
+
+    tbody tr:hover td{ background: #fbfdff; }
+
+    .username{
+      font-weight:800;
+      color:#0f1724;
+    }
+
+    .score{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      background: #ecfeff;
+      color:#03543f;
+      font-weight:800;
+      min-width:60px;
+      text-align:center;
+    }
+
+    .small-muted{ color:var(--muted); font-weight:600; font-size:0.92rem; }
+
+    .action-link{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:8px;
+      text-decoration:none;
+      background:transparent;
+      border:1px solid rgba(15,23,42,0.06);
+      color:var(--accent-dark);
+      font-weight:700;
+    }
+    .action-link:hover{ transform:translateY(-2px); box-shadow:0 8px 20px rgba(2,6,23,0.04); }
+
+    /* Responsive: stack rows on small screens */
+    @media (max-width:780px){
+      thead{display:none}
+      table.participants-table{min-width:unset}
+      tbody td{display:block;padding:12px 16px}
+      tbody tr{margin-bottom:12px;background:var(--card);border-radius:10px;box-shadow:0 8px 20px rgba(2,6,23,0.03);border:1px solid var(--table-border);overflow:hidden}
+      .row-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+      .row-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+      .action-link{width:100%;text-align:center}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2 class="title">Participants for {{ event.name }}</h2>
+
+    <div class="top-row">
+      <div class="small-muted">Total participants: <strong>{{ participants|length }}</strong></div>
+
+      <div class="top-right actions">
+        {% if user.is_staff %}
+          <a href="{% url 'generate_certificates' event.id %}" class="btn">🏆 Create Certificates</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-container">
+        <table class="participants-table" role="table" aria-label="Participants list">
+          <thead>
+            <tr>
+              <th>Participant</th>
+              <th>Course</th>
+              <th>Semester</th>
+              <th style="text-align:center">Total Score</th>
+              <th style="text-align:center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in participants %}
+            <tr>
+              <td>
+                <div class="username">{{ p.user.username }}</div>
+                <div class="small-muted" style="margin-top:6px">Team: {{ p.team_name|default:'—' }}</div>
+              </td>
+
+              <td>{{ p.course }}</td>
+              <td>{{ p.semester }}</td>
+
+              <td style="text-align:center">
+                <span class="score">{{ p.total_score|default:"0" }}</span>
+              </td>
+
+              <td style="text-align:center">
+                <a href="{% url 'add_score' p.id %}" class="action-link">➕ Add Score</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" style="text-align:center;padding:18px;color:var(--muted);font-weight:700">
+                No participants found.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- keep your existing form (if used on this page) -->
+    <form method="post" id="participation-form" style="margin-top:18px;">
+      {% csrf_token %}
+      {{ form.as_p }}
+    </form>
+  </div>
+</body>
+</html>
